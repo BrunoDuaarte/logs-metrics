@@ -1,0 +1,30 @@
+{
+  "produtos": [],
+  "pedidos": [],
+  "clientes": [],
+  "cupons": [
+    {
+      "codigo": "CUPOM10",
+      "tipo": "percentual",
+      "valor": 10,
+      "ativo": true
+    },
+    {
+      "codigo": "DESCONTO20",
+      "tipo": "fixo",
+      "valor": 20,
+      "ativo": true
+    },
+    {
+      "codigo": "PROMO15",
+      "tipo": "percentual",
+      "valor": 15,
+      "ativo": true
+    }
+  ],
+  "nextId": {
+    "produto": 1,
+    "pedido": 1,
+    "cliente": 1
+  }
+}

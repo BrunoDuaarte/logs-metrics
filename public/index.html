@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mini Checkout v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f0;--white:#ffffff;--surface:#fafaf8;
+  --border:#e2e0d8;--border2:#d0cec4;
+  --ink:#1a1a18;--muted:#7a7870;--muted2:#b0ae a6;
+  --accent:#2d6a4f;--accent-lt:#e8f5ee;--accent-dk:#1b4332;
+  --warn:#c05621;--warn-lt:#fff3e8;
+  --danger:#c0392b;--danger-lt:#fdecea;
+  --info:#1a56db;--info-lt:#ebf0ff;
+  --radius:10px;--radius-sm:6px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --shadow-md:0 4px 12px rgba(0,0,0,.1);
+}
+body{background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.5}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:inherit}
+
+/* ── LAYOUT ── */
+header{background:var(--white);border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:var(--shadow)}
+.logo{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.logo-icon{width:28px;height:28px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+.logo-ver{font-size:11px;font-weight:500;background:#e8f5ee;color:var(--accent);padding:2px 7px;border-radius:99px;margin-left:4px}
+
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px}
+.tab{padding:7px 16px;border:none;border-radius:7px;background:transparent;color:var(--muted);font-size:13px;font-weight:500;transition:.15s}
+.tab.active{background:var(--white);color:var(--ink);box-shadow:var(--shadow)}
+
+.page{display:none;padding:28px;max-width:1100px;margin:0 auto;animation:fadeIn .2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:0}}
+
+/* ── CARDS ── */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.card-body{padding:20px}
+
+/* ── GRID ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:700px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+/* ── FORMS ── */
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;color:var(--ink);background:var(--white);outline:none;transition:.15s}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-lt)}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row-3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border:none;border-radius:var(--radius-sm);font-family:inherit;font-size:13px;font-weight:600;transition:.15s;line-height:1}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent-dk)}
+.btn-outline{background:transparent;color:var(--ink);border:1px solid var(--border2)}.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:#a93226}
+.btn-warn{background:var(--warn);color:#fff}.btn-warn:hover{background:#9c4319}
+.btn-ghost{background:transparent;color:var(--muted);padding:5px 10px;font-size:12px}.btn-ghost:hover{color:var(--ink)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-full{width:100%;justify-content:center}
+
+/* ── BADGES / STATUS ── */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;letter-spacing:.3px}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.badge-aberto{background:var(--info-lt);color:var(--info)}.badge-aberto::before{background:var(--info)}
+.badge-finalizado{background:var(--accent-lt);color:var(--accent)}.badge-finalizado::before{background:var(--accent)}
+.badge-cancelado{background:var(--danger-lt);color:var(--danger)}.badge-cancelado::before{background:var(--danger)}
+
+/* ── ITEMS LIST ── */
+.item-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:0}}
+.item-name{font-weight:600;font-size:14px}
+.item-meta{font-size:12px;color:var(--muted);margin-top:1px;font-family:'DM Mono',monospace}
+.item-price{font-family:'DM Mono',monospace;font-size:15px;font-weight:500;color:var(--accent);white-space:nowrap}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+.empty-state .icon{font-size:28px;margin-bottom:8px}
+
+/* ── PEDIDO DETALHE ── */
+.pedido-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:12px}
+.pedido-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.pedido-id{font-weight:700;font-size:15px}
+.pedido-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.pedido-total-box{text-align:right}
+.pedido-total{font-family:'DM Mono',monospace;font-size:20px;font-weight:700;color:var(--accent)}
+.pedido-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+
+.totals-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:var(--muted)}
+.totals-row.total{font-weight:700;color:var(--ink);font-size:15px;border-top:1px solid var(--border);margin-top:6px;padding-top:10px}
+.totals-row span:last-child{font-family:'DM Mono',monospace}
+.desconto-row span:last-child{color:var(--danger)}
+
+.historico{margin-top:12px}
+.hist-item{display:flex;align-items:center;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)}
+.hist-item:last-child{border:none}
+.hist-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.hist-dot.cancelado{background:var(--danger)}
+.hist-date{color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;margin-left:auto}
+
+/* ── FILTROS ── */
+.filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filter-btn{padding:6px 14px;border:1px solid var(--border2);border-radius:99px;background:var(--white);font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:.15s}
+.filter-btn.active,.filter-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-lt)}
+
+/* ── TOAST ── */
+.toast-wrap{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999}
+.toast{padding:11px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;box-shadow:var(--shadow-md);animation:toastIn .2s ease}
+.toast-ok{background:#1b4332;color:#fff}
+.toast-err{background:var(--danger);color:#fff}
+.toast-info{background:var(--info);color:#fff}
+@keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:0}}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:500;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--white);border-radius:var(--radius);padding:28px;width:min(520px,95vw);max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-md);animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center}
+.modal-title button{background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted)}
+
+.section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:20px 0 12px;display:flex;align-items:center;gap:8px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛒</div>
+    Mini Checkout
+    <span class="logo-ver">v2</span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('pedidos')">Pedidos</button>
+    <button class="tab" onclick="showPage('produtos')">Produtos</button>
+    <button class="tab" onclick="showPage('clientes')">Clientes</button>
+  </div>
+</header>
+
+<!-- ═══════════════ PÁGINA: PEDIDOS ═══════════════ -->
+<div id="page-pedidos" class="page active">
+  <div class="grid-2">
+    <!-- Novo pedido -->
+    <div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><span class="card-title">Novo Pedido</span></div>
+        <div class="card-body">
+          <div class="field">
+            <label>Cliente</label>
+            <select id="sel-cliente"><option value="">Selecione...</option></select>
+          </div>
+          <div class="section-title">Endereço de entrega</div>
+          <div class="row-2">
+            <div class="field"><label>Rua *</label><input id="end-rua" placeholder="Rua das Flores"/></div>
+            <div class="field"><label>Número *</label><input id="end-numero" placeholder="123"/></div>
+          </div>
+          <div class="row-2">
+            <div class="field"><label>Bairro *</label><input id="end-bairro" placeholder="Centro"/></div>
+            <div class="field"><label>Cidade *</label><input id="end-cidade" placeholder="São Paulo"/></div>
+          </div>
+          <div class="row-2">
+            <div class="field"><label>Estado</label><input id="end-estado" placeholder="SP" maxlength="2"/></div>
+            <div class="field"><label>CEP</label><input id="end-cep" placeholder="01310-100"/></div>
+          </div>
+          <div class="field"><label>Complemento</label><input id="end-comp" placeholder="Apto 42"/></div>
+          <button class="btn btn-primary btn-full" onclick="criarPedido()" style="margin-top:4px">+ Criar Pedido</button>
+        </div>
+      </div>
+
+      <!-- Gerenciar pedido ativo -->
+      <div id="painel-ativo" class="card" style="display:none">
+        <div class="card-header">
+          <span class="card-title">Pedido Ativo <span id="lbl-ped-ativo" style="color:var(--accent)"></span></span>
+          <button class="btn-ghost" onclick="fecharAtivo()">✕ Fechar</button>
+        </div>
+        <div class="card-body">
+          <div class="row-3">
+            <div class="field" style="grid-column:1/3">
+              <label>Produto</label>
+              <select id="sel-produto"><option value="">Selecione...</option></select>
+            </div>
+            <div class="field"><label>Qtd</label><input id="inp-qtd" type="number" min="1" value="1"/></div>
+          </div>
+          <button class="btn btn-outline btn-sm btn-full" onclick="adicionarItem()" style="margin-bottom:14px">+ Adicionar Item</button>
+
+          <div class="field">
+            <label>Cupom de desconto</label>
+            <div style="display:flex;gap:8px">
+              <select id="sel-cupom" style="flex:1"><option value="">Sem cupom</option></select>
+              <button class="btn btn-outline btn-sm" onclick="aplicarCupom()">Aplicar</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="btn btn-primary" style="flex:1" onclick="finalizarPedido()">✓ Finalizar</button>
+            <button class="btn btn-danger btn-sm" onclick="cancelarPedido()">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista de pedidos -->
+    <div>
+      <div class="filters" id="filtros-status">
+        <button class="filter-btn active" onclick="filtrarStatus(null,this)">Todos</button>
+        <button class="filter-btn" onclick="filtrarStatus('ABERTO',this)">Abertos</button>
+        <button class="filter-btn" onclick="filtrarStatus('FINALIZADO',this)">Finalizados</button>
+        <button class="filter-btn" onclick="filtrarStatus('CANCELADO',this)">Cancelados</button>
+      </div>
+      <div id="lista-pedidos"><div class="empty-state"><div class="icon">📦</div>Nenhum pedido encontrado.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PÁGINA: PRODUTOS ═══════════════ -->
+<div id="page-produtos" class="page">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Cadastrar Produto</span></div>
+      <div class="card-body">
+        <div class="field"><label>Nome *</label><input id="inp-prod-nome" placeholder="Ex: Tênis Nike Air"/></div>
+        <div class="field"><label>Preço (R$) *</label><input id="inp-prod-preco" type="number" step="0.01" min="0" placeholder="0.00"/></div>
+        <button class="btn btn-primary btn-full" onclick="criarProduto()" style="margin-top:4px">+ Cadastrar</button>
+      </div>
+    </div>
+
+    <div>
+      <div style="margin-bottom:14px">
+        <input id="filtro-prod" placeholder="🔍 Buscar produto por nome..." oninput="carregarProdutos()" style="border-radius:var(--radius-sm)"/>
+      </div>
+      <div id="lista-produtos"><div class="empty-state"><div class="icon">🏷️</div>Nenhum produto cadastrado.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PÁGINA: CLIENTES ═══════════════ -->
+<div id="page-clientes" class="page">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Cadastrar Cliente</span></div>
+      <div class="card-body">
+        <div class="field"><label>Nome *</label><input id="inp-cli-nome" placeholder="João da Silva"/></div>
+        <div class="field"><label>E-mail *</label><input id="inp-cli-email" type="email" placeholder="joao@email.com"/></div>
+        <div class="field"><label>Telefone</label><input id="inp-cli-tel" placeholder="(11) 99999-9999"/></div>
+        <button class="btn btn-primary btn-full" onclick="criarCliente()" style="margin-top:4px">+ Cadastrar</button>
+      </div>
+    </div>
+    <div>
+      <div id="lista-clientes"><div class="empty-state"><div class="icon">👤</div>Nenhum cliente cadastrado.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+const API = '/api';
+let pedidoAtivoId = null;
+let filtroStatus = null;
+
+// ── API helper ──────────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const r = await fetch(API + path, {
+    method, headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return r.json();
+}
+
+// ── Toast ───────────────────────────────────────────────────────────────────
+function toast(msg, tipo = 'ok') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${tipo}`;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ── Navegação ────────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'pedidos') { carregarPedidos(); populateSelects(); }
+  if (name === 'produtos') carregarProdutos();
+  if (name === 'clientes') carregarClientes();
+}
+
+// ── Formatação ───────────────────────────────────────────────────────────────
+const fmt = v => 'R$ ' + parseFloat(v||0).toFixed(2).replace('.',',');
+const fmtDt = s => s ? new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+
+function badgeStatus(s) {
+  const cls = { ABERTO:'aberto', FINALIZADO:'finalizado', CANCELADO:'cancelado' };
+  return `<span class="badge badge-${cls[s]||'aberto'}">${s}</span>`;
+}
+
+// ── CLIENTES ────────────────────────────────────────────────────────────────
+async function criarCliente() {
+  const nome  = document.getElementById('inp-cli-nome').value.trim();
+  const email = document.getElementById('inp-cli-email').value.trim();
+  const telefone = document.getElementById('inp-cli-tel').value.trim();
+  if (!nome || !email) { toast('Preencha nome e e-mail.', 'err'); return; }
+  const r = await api('POST', '/clientes', { nome, email, telefone });
+  if (r.sucesso) {
+    toast(`Cliente "${r.data.nome}" cadastrado!`);
+    ['inp-cli-nome','inp-cli-email','inp-cli-tel'].forEach(id => document.getElementById(id).value = '');
+    carregarClientes(); populateSelects();
+  } else toast(r.erro, 'err');
+}
+
+async function carregarClientes() {
+  const r = await api('GET', '/clientes');
+  const el = document.getElementById('lista-clientes');
+  if (!r.data?.length) { el.innerHTML = '<div class="empty-state"><div class="icon">👤</div>Nenhum cliente cadastrado.</div>'; return; }
+  el.innerHTML = '<div class="item-list">' + r.data.map(c => `
+    <div class="item">
+      <div><div class="item-name">${c.nome}</div><div class="item-meta">${c.email}${c.telefone?' · '+c.telefone:''}</div></div>
+      <div class="item-meta">#${c.id}</div>
+    </div>`).join('') + '</div>';
+}
+
+// ── PRODUTOS ────────────────────────────────────────────────────────────────
+async function criarProduto() {
+  const nome  = document.getElementById('inp-prod-nome').value.trim();
+  const preco = parseFloat(document.getElementById('inp-prod-preco').value);
+  if (!nome) { toast('Informe o nome.', 'err'); return; }
+  if (isNaN(preco)) { toast('Informe um preço válido.', 'err'); return; }
+  const r = await api('POST', '/produtos', { nome, preco });
+  if (r.sucesso) {
+    toast(`Produto "${r.data.nome}" cadastrado!`);
+    document.getElementById('inp-prod-nome').value = '';
+    document.getElementById('inp-prod-preco').value = '';
+    carregarProdutos(); populateSelects();
+  } else toast(r.erro, 'err');
+}
+
+async function carregarProdutos() {
+  const filtro = document.getElementById('filtro-prod')?.value || '';
+  const r = await api('GET', '/produtos' + (filtro ? `?nome=${encodeURIComponent(filtro)}` : ''));
+  const el = document.getElementById('lista-produtos');
+  if (!r.data?.length) { el.innerHTML = '<div class="empty-state"><div class="icon">🏷️</div>Nenhum produto encontrado.</div>'; return; }
+  el.innerHTML = '<div class="item-list">' + r.data.map(p => `
+    <div class="item">
+      <div><div class="item-name">${p.nome}</div><div class="item-meta">ID: ${p.id}</div></div>
+      <div class="item-price">${fmt(p.preco)}</div>
+    </div>`).join('') + '</div>';
+}
+
+// ── PEDIDOS ─────────────────────────────────────────────────────────────────
+async function populateSelects() {
+  const [cli, prod, cup] = await Promise.all([api('GET','/clientes'), api('GET','/produtos'), api('GET','/cupons')]);
+
+  const selCli = document.getElementById('sel-cliente');
+  selCli.innerHTML = '<option value="">Selecione...</option>' + (cli.data||[]).map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+
+  const selProd = document.getElementById('sel-produto');
+  selProd.innerHTML = '<option value="">Selecione...</option>' + (prod.data||[]).map(p=>`<option value="${p.id}">${p.nome} — ${fmt(p.preco)}</option>`).join('');
+
+  const selCup = document.getElementById('sel-cupom');
+  selCup.innerHTML = '<option value="">Sem cupom</option>' + (cup.data||[]).map(c=>`<option value="${c.codigo}">${c.codigo} (${c.tipo==='percentual'?c.valor+'%':'R$'+c.valor})</option>`).join('');
+}
+
+async function criarPedido() {
+  const clienteId = parseInt(document.getElementById('sel-cliente').value);
+  if (!clienteId) { toast('Selecione um cliente.', 'err'); return; }
+  const endereco = {
+    rua: document.getElementById('end-rua').value.trim(),
+    numero: document.getElementById('end-numero').value.trim(),
+    bairro: document.getElementById('end-bairro').value.trim(),
+    cidade: document.getElementById('end-cidade').value.trim(),
+    estado: document.getElementById('end-estado').value.trim(),
+    cep: document.getElementById('end-cep').value.trim(),
+    complemento: document.getElementById('end-comp').value.trim(),
+  };
+  if (!endereco.rua || !endereco.numero || !endereco.bairro || !endereco.cidade) {
+    toast('Preencha os campos obrigatórios do endereço.', 'err'); return;
+  }
+  const r = await api('POST', '/pedidos', { clienteId, endereco });
+  if (r.sucesso) {
+    toast(`Pedido #${r.data.id} criado!`);
+    abrirAtivo(r.data.id); carregarPedidos();
+  } else toast(r.erro, 'err');
+}
+
+function filtrarStatus(status, btn) {
+  filtroStatus = status;
+  document.querySelectorAll('#filtros-status .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  carregarPedidos();
+}
+
+async function carregarPedidos() {
+  const qs = filtroStatus ? `?status=${filtroStatus}` : '';
+  const r = await api('GET', '/pedidos' + qs);
+  const el = document.getElementById('lista-pedidos');
+  if (!r.data?.length) { el.innerHTML = '<div class="empty-state"><div class="icon">📦</div>Nenhum pedido encontrado.</div>'; return; }
+
+  el.innerHTML = r.data.reverse().map(p => {
+    const itensHtml = p.itens.length
+      ? p.itens.map(i=>`<div class="totals-row"><span>${i.nomeProduto} ×${i.quantidade}</span><span>${fmt(i.precoUnitario*i.quantidade)}</span></div>`).join('')
+      : '<div style="color:var(--muted);font-size:12px">Sem itens</div>';
+
+    const endStr = p.endereco
+      ? `${p.endereco.rua}, ${p.endereco.numero} — ${p.endereco.bairro}, ${p.endereco.cidade}`
+      : '—';
+
+    const histHtml = (p.historico||[]).map(h=>`
+      <div class="hist-item">
+        <div class="hist-dot ${h.status==='CANCELADO'?'cancelado':''}"></div>
+        <span>${h.status}</span>
+        <span class="hist-date">${fmtDt(h.dataHora)}</span>
+      </div>`).join('');
+
+    const acoes = p.status === 'ABERTO' ? `
+      <button class="btn btn-outline btn-sm" onclick="abrirAtivo(${p.id})">Gerenciar</button>
+      <button class="btn btn-danger btn-sm" onclick="cancelarPedidoId(${p.id})">Cancelar</button>` : '';
+
+    return `<div class="pedido-card">
+      <div class="pedido-header">
+        <div>
+          <div class="pedido-id">Pedido #${p.id} ${badgeStatus(p.status)}</div>
+          <div class="pedido-meta">👤 ${p.cliente?.nome||'—'} · ${fmtDt(p.criadoEm)}</div>
+          <div class="pedido-meta" style="margin-top:2px">📍 ${endStr}</div>
+        </div>
+        <div class="pedido-total-box">
+          <div class="pedido-total">${fmt(p.total)}</div>
+          ${p.cupom?`<div style="font-size:11px;color:var(--warn);margin-top:2px">🎟 ${p.cupom}</div>`:''}
+        </div>
+      </div>
+      ${itensHtml}
+      ${p.desconto>0?`<div class="totals-row desconto-row" style="margin-top:6px"><span>Desconto</span><span>- ${fmt(p.desconto)}</span></div>`:''}
+      <div class="totals-row total"><span>Total</span><span>${fmt(p.total)}</span></div>
+      <details style="margin-top:10px">
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer">Histórico de status</summary>
+        <div class="historico" style="margin-top:8px">${histHtml}</div>
+      </details>
+      <div class="pedido-actions">${acoes}</div>
+    </div>`;
+  }).join('');
+}
+
+function abrirAtivo(id) {
+  pedidoAtivoId = id;
+  document.getElementById('painel-ativo').style.display = 'block';
+  document.getElementById('lbl-ped-ativo').textContent = '#' + id;
+}
+
+function fecharAtivo() {
+  pedidoAtivoId = null;
+  document.getElementById('painel-ativo').style.display = 'none';
+}
+
+async function adicionarItem() {
+  if (!pedidoAtivoId) { toast('Nenhum pedido ativo.', 'err'); return; }
+  const produtoId = parseInt(document.getElementById('sel-produto').value);
+  const quantidade = parseInt(document.getElementById('inp-qtd').value);
+  if (!produtoId) { toast('Selecione um produto.', 'err'); return; }
+  const r = await api('POST', `/pedidos/${pedidoAtivoId}/itens`, { produtoId, quantidade });
+  if (r.sucesso) { toast('Item adicionado!'); carregarPedidos(); }
+  else toast(r.erro, 'err');
+}
+
+async function aplicarCupom() {
+  if (!pedidoAtivoId) return;
+  const codigo = document.getElementById('sel-cupom').value;
+  if (!codigo) { toast('Selecione um cupom.', 'err'); return; }
+  const r = await api('POST', `/pedidos/${pedidoAtivoId}/cupom`, { codigo });
+  if (r.sucesso) { toast(`Cupom ${codigo} aplicado! Desconto: ${fmt(r.data.desconto)}`); carregarPedidos(); }
+  else toast(r.erro, 'err');
+}
+
+async function finalizarPedido() {
+  if (!pedidoAtivoId) return;
+  const r = await api('POST', `/pedidos/${pedidoAtivoId}/finalizar`);
+  if (r.sucesso) { toast(`Pedido #${pedidoAtivoId} finalizado! ✓`); fecharAtivo(); carregarPedidos(); }
+  else toast(r.erro, 'err');
+}
+
+async function cancelarPedido() {
+  if (!pedidoAtivoId) return;
+  cancelarPedidoId(pedidoAtivoId);
+}
+
+async function cancelarPedidoId(id) {
+  const motivo = prompt('Motivo do cancelamento (opcional):');
+  if (motivo === null) return; // usuário clicou em cancelar no prompt
+  const r = await api('POST', `/pedidos/${id}/cancelar`, { motivo });
+  if (r.sucesso) { toast(`Pedido #${id} cancelado.`, 'info'); if (pedidoAtivoId === id) fecharAtivo(); carregarPedidos(); }
+  else toast(r.erro, 'err');
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+populateSelects();
+carregarPedidos();
+</script>
+</body>
+</html>
